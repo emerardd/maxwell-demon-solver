@@ -1,0 +1,10 @@
+[1/9] 35605a64 OK           0.0s  ['w4/piston-1']  RRRRRRRRRRRRRRRULURR
+[2/9] e9ad3967 OK           0.0s  ['w4/turn-1']  RRRRRRR
+[3/9] 935e6715 OK           0.0s  ['w4/turn-2']  RRRRRRRRR
+[4/9] b1e8a7c2 OK           0.3s  ['w4/piston-active-1']  RRRRRRRRRRRURURRDLUUULUURDDDDLLDRRR
+[5/9] 48ceea6b OK           0.1s  ['w4/piston-active-2']  RRRRRRRRRRRURRRLLLURRURDLDRR
+[6/9] f5a639f3 OK           0.2s  ['w4/piston-active-3']  RRRUDRRRRUUUURDRRLLLDRDRRRLLLURRDRULLUUURRRR
+[7/9] 12f3c47c OK           0.1s  ['w4/piston-passive-1']  RRRRRRRRURRURURDRDLLLULLDRRRRRR
+[8/9] 21c1218e OK          10.2s  ['w4/piston-passive-2']  RRRRRRRRRRRURULURLURDDDRRULURRUDRRU
+[9/9] 0250a5d9 OK           0.1s  ['w4/turn-3']  RRRRRRRUURDRURRULL
+w4: 9/9 tutorial levels solved and replayed

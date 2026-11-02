@@ -1,0 +1,183 @@
+{
+  "level": "48ceea6b",
+  "game_verified": false,
+  "experiments": {
+    "original": {
+      "status": "exhausted",
+      "states": 6156,
+      "expanded": 6156,
+      "plan": null,
+      "seconds": 0.625,
+      "invariants": {},
+      "moves": null
+    },
+    "right_room": {
+      "status": "exhausted",
+      "states": 903,
+      "expanded": 903,
+      "plan": null,
+      "seconds": 0.046,
+      "invariants": {},
+      "moves": null
+    },
+    "no_upper": {
+      "status": "found",
+      "states": 139,
+      "expanded": 87,
+      "plan": "UURDRRR",
+      "seconds": 0.0,
+      "invariants": {},
+      "moves": 7
+    },
+    "no_lower": {
+      "status": "found",
+      "states": 40,
+      "expanded": 20,
+      "plan": "URRRR",
+      "seconds": 0.0,
+      "invariants": {},
+      "moves": 5
+    },
+    "no_fixed_transparent": {
+      "status": "exhausted",
+      "states": 944,
+      "expanded": 944,
+      "plan": null,
+      "seconds": 0.047,
+      "invariants": {},
+      "moves": null
+    },
+    "envelop_first_hypothesis": {
+      "status": "found",
+      "states": 1121,
+      "expanded": 831,
+      "plan": "RRRRRRRRRRRUURURDLDRRR",
+      "seconds": 0.094,
+      "invariants": {},
+      "moves": 22
+    },
+    "keep_larger_group_hypothesis": {
+      "status": "found",
+      "states": 1121,
+      "expanded": 831,
+      "plan": "RRRRRRRRRRRUURURDLDRRR",
+      "seconds": 0.094,
+      "invariants": {},
+      "moves": 22
+    }
+  },
+  "hypotheses": {
+    "envelop_first_hypothesis": {
+      "existing_plans": {
+        "checked": 158,
+        "failures": []
+      },
+      "piston_rules": {
+        "checked": 9,
+        "failures": [],
+        "errors": [
+          "test_sim.Pistons.test_cold_extended_piston_pulls_a_stuck_block_in"
+        ]
+      },
+      "witness_comparison": {
+        "first_difference": {
+          "step": 17,
+          "move": "D",
+          "baseline": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              6
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          },
+          "hypothesis": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              5
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          }
+        },
+        "baseline_won": false,
+        "hypothesis_won": true
+      }
+    },
+    "keep_larger_group_hypothesis": {
+      "existing_plans": {
+        "checked": 158,
+        "failures": []
+      },
+      "piston_rules": {
+        "checked": 9,
+        "failures": [],
+        "errors": []
+      },
+      "witness_comparison": {
+        "first_difference": {
+          "step": 17,
+          "move": "D",
+          "baseline": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              6
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          },
+          "hypothesis": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              5
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          }
+        },
+        "baseline_won": false,
+        "hypothesis_won": true
+      }
+    }
+  },
+  "additional_validation": {
+    "model": "KeepLargerGroup",
+    "suite": "unittest discover -s tests with MXW_GAME_DIR and sim.Model temporarily substituted in an isolated process",
+    "tests": 84,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 66.367,
+    "production_default_changed": false
+  },
+  "game_observation": {
+    "step": 17,
+    "user_report": "活塞留着原地，两个透明格向活塞那格收缩",
+    "keep_larger_group_status": "rejected_for_this_level",
+    "production_prediction": "supported_at_step_17",
+    "whole_plan_verified": false
+  }
+}

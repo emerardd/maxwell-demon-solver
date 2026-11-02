@@ -576,9 +576,10 @@ class Model:
         """The move phase of piston P acting (hot contracted: extends; cold extended:
         contracts). The new state before heat transfer, or None when it is blocked.
         Extending pushes the content out, or else moves the piston back off it; contracting
-        pulls a block stuck to the movable side in, or else moves the piston over it, unless
-        that block is held by something fixed: "fixed blocks cannot be pulled in" (w0/fixed;
-        w4/piston-active-3 is blocked, w4-16 moves over). Only
+        pulls a block stuck to the movable side in, or else moves the piston over it. A
+        pinned block cannot be taken in, but a movable block held by an external fixed group
+        can stay put while the piston moves over it (game confirmation: w4/piston-active-2).
+        Only
         when nothing works without pushing the demon is the demon pushed away (seen in the
         game: w4-2 moves the piston back rather than the demon, 1ef673fc and w4-2's first
         press push the demon, the piston being stuck)."""
@@ -603,7 +604,7 @@ class Model:
             else:
                 r = next(filter(None, (
                     self._move(s, OPP[front], [a], held=(P,), demon=how) or
-                    (None if self.stuck(s, a) else
+                    (None if self.bodies[a].fixed else
                      self._move(s, front, [P], held=(a,), demon=how, envelop=(P, a)))
                     for how in ('block', 'push'))), None)
         if r is None:

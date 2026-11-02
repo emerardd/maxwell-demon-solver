@@ -1,4 +1,6 @@
 {
+ "version": 3,
+ "budget": 3.0,
  "plans": {
   "215c0725": "RRDRRRURULDDLLLURRDRUR",
   "13b17116": "RURRDLLUUURDLDLLURRURDDLLLDRDRRRR",
@@ -380,12 +382,12 @@
    "13b17116",
    [
     [
-     "A",
-     "move",
+     "R",
+     "reset",
      0
     ],
     [
-     "W",
+     "D",
      "move",
      0
     ],
@@ -2605,23 +2607,23 @@
  "skipped": [
   [
    "4e6fb743",
-   "no way found to enter it"
+   "direct: timeout (6029 states): time budget used up in 6c1848b0 after 6029 states; transit: timeout (7144 states): time budget used up in 6c1848b0 after 7144 states; direct: timeout (6483 states): time budget used up in 6c1848b0 after 6483 states; transit: timeout (7553 states): time budget used up in 6c1848b0 after 7553 states"
   ],
   [
    "a679896b",
-   "no way found to enter it"
+   "direct: timeout (7238 states): time budget used up in 6c1848b0 after 7238 states; transit: timeout (7391 states): time budget used up in 6c1848b0 after 7391 states; direct: timeout (8118 states): time budget used up in 6c1848b0 after 8118 states; transit: timeout (8071 states): time budget used up in 6c1848b0 after 8071 states"
   ],
   [
    "029cc92d",
-   "no way found to enter it"
+   "direct: timeout (5501 states): time budget used up in 6c1848b0 after 5501 states; transit: timeout (7133 states): time budget used up in 6c1848b0 after 7133 states; direct: timeout (5454 states): time budget used up in 6c1848b0 after 5454 states; transit: timeout (8190 states): time budget used up in 6c1848b0 after 8190 states"
   ],
   [
    "8a3ae7ac",
-   "no way found to enter it"
+   "direct: timeout (6979 states): time budget used up in 6c1848b0 after 6979 states; transit: timeout (7137 states): time budget used up in 6c1848b0 after 7137 states; direct: timeout (6476 states): time budget used up in 6c1848b0 after 6476 states; transit: timeout (8378 states): time budget used up in 6c1848b0 after 8378 states"
   ],
   [
    "872bef8e",
-   "no way found to enter it"
+   "direct: timeout (5704 states): time budget used up in 6c1848b0 after 5704 states; transit: timeout (6977 states): time budget used up in 6c1848b0 after 6977 states; direct: timeout (6073 states): time budget used up in 6c1848b0 after 6073 states; transit: timeout (8370 states): time budget used up in 6c1848b0 after 8370 states"
   ]
  ]
 }

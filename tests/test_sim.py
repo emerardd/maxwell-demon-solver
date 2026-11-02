@@ -708,6 +708,35 @@ class Pistons(unittest.TestCase):  # w4/piston-*, rules checked in the game
         self.assertEqual(self.state(m, s, (3, 1)), (False, False))
         self.assertIn((4, 1), m.occupancy(s))
 
+    def test_cold_piston_moves_over_externally_held_unpinned_content(self):
+        # The transparent block's top sticks to the ceiling. Its bottom links to the
+        # movable side: the block stays fixed in space, but the piston can move up over it.
+        m = piston(['#######', '#..t..#', '#@....#', '#######'],
+                   (3, 2), U, True, attr=10, faces={(3, 1): (I, S, I, S)})
+        initial = m.initial()
+        content = m.occupancy(initial)[(3, 1)][0]
+        pis = m.occupancy(initial)[(3, 2)][0]
+        self.assertFalse(m.bodies[content].fixed)
+        self.assertTrue(m.stuck(initial, content))
+        s = m.step(initial, R)
+        self.assertEqual(s.pos[content], (3, 1))
+        self.assertEqual(s.pos[pis], (3, 1))
+        self.assertEqual(s.pist[m.pindex[pis]], (False, content))
+        self.assertFalse(m.stuck(s, pis))
+
+    def test_cold_piston_cannot_take_in_a_pinned_block(self):
+        m = piston(['#######', '#..t..#', '#@....#', '#######'],
+                   (3, 2), U, True, attr=10, faces={(3, 1): (I, S, I, S)})
+        level = m.level
+        level.grid[1][3].attr |= 1
+        m = sim.Model(level)
+        initial = m.initial()
+        pis = m.occupancy(initial)[(3, 2)][0]
+        s = m.step(initial, R)
+        self.assertEqual(s.pos[pis], (3, 2))
+        self.assertEqual(s.pist[m.pindex[pis]], (True, -1))
+        self.assertEqual(s.temp[pis], COLD)
+
     def test_pressing_a_block_in_heats_the_piston(self):  # piston-passive-1
         # the block goes in and the piston turns hot, so in the same turn it extends again
         # and pushes the block back out, the demon in front of it too
@@ -842,6 +871,79 @@ class Playback(unittest.TestCase):  # mdemon/play.py, without sending any key
             play.actions({'test': level}, 'test', 'LL')
 
 
+class Navigation(unittest.TestCase):
+    def test_direct_route_does_not_search_unrelated_levels(self):
+        from unittest.mock import patch
+        fixed = mxw.Block(3, 0xaa)
+        levels = {'hub': build(['#########', '#@.o....#', '#####B###', '#########'],
+                               lid='hub', links={'B': ('b', fixed, fixed)}),
+                  'b': build(['#####', '#@o*#', '#####'], lid='b')}
+        # Walking alone cannot cross the block, but pushing it opens the way to B.
+        # A successful direct search should finish without opening the transit search.
+        with patch.object(play, 'search_route', wraps=play.search_route) as search:
+            segments, skipped = play.tour(levels, 'hub', ['b'], {'b': 'R'},
+                                          frozenset({'b'}), budget=2)
+        self.assertEqual(skipped, [])
+        self.assertTrue(search.called)
+        self.assertTrue(all(call.kwargs['only_target'] for call in search.call_args_list))
+        play.check_tour(levels, 'hub', frozenset({'b'}), segments)
+
+    def levels(self):
+        # A seals off the right room. Enter its shortcut X from the right, then quit:
+        # the demon comes out to the right of real A, next to the target room.
+        fixed = mxw.Block(3, 0xaa)
+        return {'hub': build(['##########',
+                              '#@..A..B.#',
+                              '#.X.######',
+                              '##########'], lid='hub',
+                             links={'A': ('a', fixed, fixed), 'X': ('~a', fixed, fixed),
+                                    'B': ('b', fixed, fixed)}),
+                'a': build(['#####', '#@o*#', '#####'], lid='a'),
+                'b': build(['#####', '#@o*#', '#####'], lid='b')}
+
+    def test_route_can_use_another_level_to_reach_the_target(self):
+        sv = solver.Solver(self.levels(), time_budget=2)
+        sv.world.unambiguous = True
+        h = sv.world.start('hub', frozenset({'a', 'b'}))
+        blocked = play.search_route(sv, h, 'b', only_target=True)
+        self.assertEqual(blocked.status, 'exhausted')
+        route = play.search_route(sv, h, 'b')
+        self.assertEqual(route.status, 'found')
+        _, end = play.replay(sv.world, h, route.plan, None)
+        self.assertEqual(end.path[-1].lid, 'b')
+        self.assertTrue(sv.world.unambiguous)
+        self.assertIsNone(sv.world.enter_only)
+        segments, skipped = play.tour(self.levels(), 'hub', ['b'], {'b': 'R'}, h.solved, budget=2)
+        self.assertEqual(skipped, [])
+        self.assertEqual([lid for lid, _ in segments], ['b'])
+        end = play.check_tour(self.levels(), 'hub', h.solved, segments)
+        self.assertEqual(end.path[-1].lid, 'hub')
+        # A missing final winning move must not be accepted just because b was already
+        # marked solved in the save used to plan the tour.
+        with self.assertRaises(ValueError):
+            play.check_tour(self.levels(), 'hub', h.solved, [('b', segments[0][1][:-1])])
+        broken = list(segments[0][1])
+        key, kind, extra = broken[-1]
+        broken[-1] = (key, kind, extra + 1)
+        with self.assertRaises(ValueError):
+            play.check_tour(self.levels(), 'hub', h.solved, [('b', broken)])
+
+    def test_search_limits_are_not_reported_as_exhausted(self):
+        from unittest.mock import patch
+        sv = solver.Solver(self.levels())
+        h = sv.world.start('hub')
+        sv.last_search = ({}, {}, {})
+        sv.world.enter_only = 'a'
+        for error, expected in ((TimeoutError('budget used up'), 'timeout'),
+                                (RuntimeError('state limit reached in hub'), 'state_limit'),
+                                (RuntimeError('unexpected failure'), 'error')):
+            with self.subTest(status=expected), patch.object(sv, 'solve', side_effect=error):
+                result = play.search_route(sv, h, 'b')
+                self.assertEqual(result.status, expected)
+                self.assertIsNone(result.plan)
+                self.assertEqual(sv.world.enter_only, 'a')
+
+
 class SubGoals(unittest.TestCase):
     def test_goal_heuristic_and_start_hooks(self):
         levels = {'P': build(['#######',
@@ -947,6 +1049,34 @@ class GameData(unittest.TestCase):
     def test_parser_coverage(self):
         self.assertEqual(len(self.levels), 1153)
         self.assertEqual(self.errors, {})
+
+    def test_stored_best_plans_replay(self):
+        for lid, entry in store.load().items():
+            if not entry['plans']:
+                continue
+            plan, info = store.best(entry)
+            with self.subTest(level=lid):
+                self.assertTrue(solver.replay(solver.Solver(self.levels), lid,
+                                             store.unflatten(plan),
+                                             **store.solve_kwargs(info['ctx']))[0])
+
+    def test_cached_tours_replay(self):
+        import json
+        from pathlib import Path
+        from mdemon import catalog
+
+        def subtree(node):
+            ids = {node['id']}
+            for k in ('normalSublevels', 'extraSublevels', 'metaSublevels', 'hintSublevels'):
+                for child in node.get(k, []):
+                    ids |= subtree(child)
+            return ids
+
+        for path in sorted((Path(store.ROOT) / 'solutions' / 'tours').glob('*.json')):
+            node = catalog.find(self.structure['root'], catalog.WORLDS[path.stem])
+            data = json.loads(path.read_text(encoding='utf-8'))
+            with self.subTest(world=path.stem):
+                play.check_tour(self.levels, node['id'], frozenset(subtree(node)), data['segments'])
 
     # Tutorial levels the current search cannot finish quickly; checked only by catalog.py.
     KNOWN_SLOW = set()

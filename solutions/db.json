@@ -12,6 +12,19 @@
   },
   "verified": {}
  },
+ "0250a5d9": {
+  "plans": {
+   "RRRRRRRUURDRURRULL": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 18,
+    "sources": [
+     "run_tutorials"
+    ]
+   }
+  },
+  "verified": {}
+ },
  "029cc92d": {
   "plans": {
    "LUURRDRRDLDLUULUURRRDULLLDRURDDLDDRU": {
@@ -176,6 +189,19 @@
     "moves": 28,
     "sources": [
      "run_world"
+    ]
+   }
+  },
+  "verified": {}
+ },
+ "12f3c47c": {
+  "plans": {
+   "RRRRRRRRURRURURDRDLLLULLDRRRRRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 31,
+    "sources": [
+     "run_tutorials"
     ]
    }
   },
@@ -435,6 +461,27 @@
   },
   "verified": {}
  },
+ "21c1218e": {
+  "plans": {
+   "RRRRRRRRRRRURULURLURDDDRRULURRUDRRU": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 35,
+    "sources": [
+     "run_tutorials"
+    ]
+   },
+   "RRRRRRRRRRRUURLUURURDLDDRDRURURRU": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 33,
+    "sources": [
+     "solve_one"
+    ]
+   }
+  },
+  "verified": {}
+ },
  "225c6ca1": {
   "plans": {
    "RUURDLDRDRURRLUURD": {
@@ -547,6 +594,19 @@
     "moves": 25,
     "sources": [
      "run_world"
+    ]
+   }
+  },
+  "verified": {}
+ },
+ "35605a64": {
+  "plans": {
+   "RRRRRRRRRRRRRRRULURR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 20,
+    "sources": [
+     "run_tutorials"
     ]
    }
   },
@@ -690,6 +750,28 @@
     "moves": 27,
     "sources": [
      "run_world"
+    ]
+   }
+  },
+  "verified": {}
+ },
+ "48ceea6b": {
+  "plans": {
+   "RRRRRRRRRRRURRRLLLURRURDLDRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 28,
+    "sources": [
+     "active contraction: pinned vs externally held",
+     "run_tutorials"
+    ]
+   },
+   "RRRRRRRRRRRUURRURDLDRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 22,
+    "sources": [
+     "raw BFS after externally held content correction"
     ]
    }
   },
@@ -1295,6 +1377,19 @@
   },
   "verified": {}
  },
+ "935e6715": {
+  "plans": {
+   "RRRRRRRRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 9,
+    "sources": [
+     "run_tutorials"
+    ]
+   }
+  },
+  "verified": {}
+ },
  "93c8cbea": {
   "plans": {
    "RURRDLLULDLDRRRRRRURDLDR": {
@@ -1456,6 +1551,19 @@
   "verified": {
    "LDDRDRURLUDDRRUUDLLLUURRDDDRRRRUUU": "2026-10-27"
   }
+ },
+ "b1e8a7c2": {
+  "plans": {
+   "RRRRRRRRRRRURURRDLUUULUURDDDDLLDRRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 35,
+    "sources": [
+     "run_tutorials"
+    ]
+   }
+  },
+  "verified": {}
  },
  "b2442882": {
   "plans": {
@@ -1777,6 +1885,19 @@
    "LDDRRRLLDDDRRUUDRRUULDDLLUUDDRRUULDDLLLUUUURRDDLLDDRRRR": "2026-10-27"
   }
  },
+ "e9ad3967": {
+  "plans": {
+   "RRRRRRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 7,
+    "sources": [
+     "run_tutorials"
+    ]
+   }
+  },
+  "verified": {}
+ },
  "eadb3d02": {
   "plans": {
    "RRRRRRRRRUURRRDRLUURDRRU": {
@@ -1880,6 +2001,20 @@
     "moves": 33,
     "sources": [
      "run_world"
+    ]
+   }
+  },
+  "verified": {}
+ },
+ "f5a639f3": {
+  "plans": {
+   "RRRUDRRRRUUUURDRRLLLDRDRRRLLLURRDRULLUUURRRR": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 44,
+    "sources": [
+     "active contraction: pinned vs externally held",
+     "run_tutorials"
     ]
    }
   },

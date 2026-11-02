@@ -9,10 +9,12 @@ pauses until it is back; holding F8 stops it. Nothing reads the game itself, so 
 level was solved is for the person watching to say.
 """
 import json, os, time
+from typing import NamedTuple
 from . import sim, solver, store, world
 
 GAME_EXE = "maxwell's_demon.exe"
 KEY = {'L': 'A', 'D': 'S', 'R': 'D', 'U': 'W'}
+TOUR_VERSION = 3  # direct navigation first, then other levels as stepping stones
 # milliseconds, measured on one machine; override in timing.json at the repository root
 TIMING = {
     'press': 80,      # key held down
@@ -97,6 +99,92 @@ def walk_to(w, h, bi):
     return None
 
 
+class RouteResult(NamedTuple):
+    plan: object
+    status: str
+    states: int
+    detail: str = ''
+
+
+def search_route(sv, h, lid, only_target=False):
+    """Search from h into lid. Keep exhausted, timeout and state-limit results distinct.
+
+    Other levels may be entered and left: exiting resets the map but can change the demon's
+    position and destroy a wall cell. only_target is for diagnosing that restriction.
+    The caller controls unambiguous entries on sv.world; it is never relaxed here.
+    """
+    w = sv.world
+    m = w.current(h)
+    bi = m.real_block.get(lid)
+    if bi is None:
+        return RouteResult(None, 'missing_block', 0, 'its real block is not on this map')
+
+    def arrived(x):
+        return len(x.path) == len(h.path) + 1 and x.path[-1].lid == lid
+
+    def near(x):
+        if len(x.path) != len(h.path) or x.path[-1].lid != h.path[-1].lid:
+            return 1
+        p = x.top.pos[bi] or m.initial_pos[bi]
+        return abs(x.top.demon[0] - p[0]) + abs(x.top.demon[1] - p[1])
+
+    previous = w.enter_only
+    w.enter_only = lid if only_target else None
+    try:
+        result = sv.solve(h.path[0].lid, h.solved, start=h, goal=arrived, heuristic=near)
+        return RouteResult(result[0] if result else None,
+                           'found' if result else 'exhausted', len(sv.last_search[0]))
+    except TimeoutError as e:
+        return RouteResult(None, 'timeout', len(sv.last_search[0]), str(e))
+    except RuntimeError as e:
+        status = 'state_limit' if str(e).startswith('state limit reached') else 'error'
+        return RouteResult(None, status, len(sv.last_search[0]), str(e))
+    finally:
+        w.enter_only = previous
+
+
+def check_tour(levels, hub, solved, segments):
+    """Replay cached key actions without sending keys; reject stale routes and timings.
+
+    Each segment must enter its target and finish by solving it back onto the hub.
+    This validates the simulation only, never a game verification mark.
+    """
+    w = world.World(levels)
+    w.unambiguous = True
+    h = w.start(hub, solved)
+    for lid, acts in segments:
+        entered = False
+        for index, (key, kind, extra) in enumerate(acts, 1):
+            actual_extra = 0
+            if key in KEY.values():
+                m = w.current(h)
+                letter = next(d for d, k in KEY.items() if k == key)
+                nxt = w.step(h, sim.DIR_NAMES.index(letter))
+                actual_extra = m.last_extra
+                actual_kind = 'win' if nxt is not None and len(h.path) == 2 and \
+                    h.path[-1].lid == lid and len(nxt.path) == 1 else 'move'
+            elif key == 'E':
+                choices = [n for d in range(4) if (n := w.enter(h, d)) is not None]
+                if len(choices) != 1:
+                    raise ValueError(f'{lid} key {index}: entry is not unique')
+                nxt, actual_kind = choices[0], 'enter'
+                entered |= len(nxt.path) == 2 and nxt.path[-1].lid == lid
+            elif key == 'Q':
+                nxt, actual_kind = w.quit(h), 'quit'
+            elif key == 'R' and len(h.path) == 1:
+                nxt, actual_kind = w.start(hub, h.solved), 'reset'
+            else:
+                raise ValueError(f'{lid} key {index}: unsupported key {key!r}')
+            if (nxt is None or (nxt.path and nxt.top.demon_temp == sim.HOT)
+                    or (kind, extra) != (actual_kind, actual_extra)):
+                raise ValueError(f'{lid} key {index}: action no longer replays')
+            h = nxt
+        if (not entered or not acts or acts[-1][1] != 'win' or len(h.path) != 1
+                or h.path[-1].lid != hub):
+            raise ValueError(f'{lid}: segment did not solve the target and return to the map')
+    return h
+
+
 def tour(levels, hub, todo, plans, solved, budget=20, log=None):
     """Visit the levels of todo from the start of level hub (a world map): get to each one's
     block (a search, as world maps are puzzles too, and they reset whenever a level is left),
@@ -117,28 +205,25 @@ def tour(levels, hub, todo, plans, solved, budget=20, log=None):
         else:
             left.append(lid)
 
+    failures = {}
+
     def route(lid, search, h):
         """Moves from h into lid: a plain walk, or with search a solver plan. None if none."""
-        bi = m.real_block[lid]
-
-        def arrived(x):
-            return len(x.path) == 2 and x.path[-1].lid == lid
-
-        def near(x):  # walking distance, roughly: guides the search to the block
-            if len(x.path) != 1:
-                return 1
-            p = x.top.pos[bi] or m.initial_pos[bi]
-            return abs(x.top.demon[0] - p[0]) + abs(x.top.demon[1] - p[1])
-        w.enter_only = lid  # entering and leaving another level only resets the map
-        try:
-            if not search:
-                return walk_to(w, h, bi)
-            r = sv.solve(hub, solved, start=h, goal=arrived, heuristic=near)
-            return r and r[0]
-        except (TimeoutError, RuntimeError):
-            return None
-        finally:
-            w.enter_only = None
+        if not search:
+            return walk_to(w, h, m.real_block[lid])
+        # Opening every other level immediately can swamp the search with irrelevant inner
+        # layouts (w1-4). Keep the small direct search first; use transit levels as a fallback
+        # when it fails (w3-2). Each attempt has the caller's per-search budget.
+        for only_target in (True, False):
+            result = search_route(sv, h, lid, only_target=only_target)
+            if result.plan is not None:
+                return result.plan
+            reason = f'{result.status} ({result.states} states)'
+            if result.detail:
+                reason += ': ' + result.detail
+            mode = 'direct' if only_target else 'transit'
+            failures.setdefault(lid, []).append(f'{mode}: {reason}')
+        return None
 
     def visit(lid, moves, h, reset):
         """(actions, state after coming back out) of walking in from h and playing lid's
@@ -172,7 +257,9 @@ def tour(levels, hub, todo, plans, solved, budget=20, log=None):
                     best = (reach, lid, acts, after)
             if best:
                 break
-        for frm, reset in starts if best is None else ():
+        # If walking failed from both positions, try the known map start first. A trapped
+        # exit position can otherwise consume a full search for every target before R is tried.
+        for frm, reset in reversed(starts) if best is None else ():
             found = next(((lid, r) for lid in left if (r := route(lid, True, frm))), None)
             if found:
                 try:
@@ -183,7 +270,7 @@ def tour(levels, hub, todo, plans, solved, budget=20, log=None):
                     skipped.append((found[0], str(e)))
                     left.remove(found[0])
         if best is None:
-            skipped += [(lid, 'no way found to enter it') for lid in left]
+            skipped += [(lid, '; '.join(failures.get(lid, ['no route attempted']))) for lid in left]
             break
         _, lid, acts, after = best
         left.remove(lid)

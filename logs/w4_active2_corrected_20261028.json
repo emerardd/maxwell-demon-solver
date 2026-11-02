@@ -1,0 +1,206 @@
+{
+  "level": "48ceea6b",
+  "game_verified": false,
+  "experiments": {
+    "historical_original": {
+      "status": "exhausted",
+      "states": 6156,
+      "expanded": 6156,
+      "plan": null,
+      "moves": null,
+      "seconds": 0.563,
+      "invariants": {}
+    },
+    "original": {
+      "status": "found",
+      "states": 1136,
+      "expanded": 844,
+      "plan": "RRRRRRRRRRRUURRURDLDRR",
+      "moves": 22,
+      "seconds": 0.078,
+      "invariants": {}
+    },
+    "right_room": {
+      "status": "found",
+      "states": 446,
+      "expanded": 374,
+      "plan": "UURRURDLDRR",
+      "moves": 11,
+      "seconds": 0.031,
+      "invariants": {}
+    },
+    "no_upper": {
+      "status": "found",
+      "states": 139,
+      "expanded": 87,
+      "plan": "UURDRRR",
+      "moves": 7,
+      "seconds": 0.0,
+      "invariants": {}
+    },
+    "no_lower": {
+      "status": "found",
+      "states": 40,
+      "expanded": 20,
+      "plan": "URRRR",
+      "moves": 5,
+      "seconds": 0.0,
+      "invariants": {}
+    },
+    "no_fixed_transparent": {
+      "status": "exhausted",
+      "states": 944,
+      "expanded": 944,
+      "plan": null,
+      "moves": null,
+      "seconds": 0.031,
+      "invariants": {}
+    },
+    "envelop_first_hypothesis": {
+      "status": "found",
+      "states": 1121,
+      "expanded": 831,
+      "plan": "RRRRRRRRRRRUURURDLDRRR",
+      "moves": 22,
+      "seconds": 0.094,
+      "invariants": {}
+    },
+    "keep_larger_group_hypothesis": {
+      "status": "found",
+      "states": 1121,
+      "expanded": 831,
+      "plan": "RRRRRRRRRRRUURURDLDRRR",
+      "moves": 22,
+      "seconds": 0.109,
+      "invariants": {}
+    }
+  },
+  "game_observation": {
+    "step": 17,
+    "user_report": "活塞留着原地，两个透明格向活塞那格收缩",
+    "keep_larger_group_status": "rejected_for_this_level",
+    "production_prediction": "supported_at_step_17",
+    "externally_held_content": "user confirms the transparent group stays fixed while the piston can move over it",
+    "whole_plan_verified": false
+  },
+  "hypotheses": {
+    "envelop_first_hypothesis": {
+      "existing_plans": {
+        "checked": 159,
+        "failures": [
+          [
+            "48ceea6b",
+            "does not solve"
+          ],
+          [
+            "f5a639f3",
+            "does not solve"
+          ]
+        ]
+      },
+      "piston_rules": {
+        "checked": 11,
+        "failures": [
+          "test_sim.Pistons.test_cold_piston_moves_over_externally_held_unpinned_content"
+        ],
+        "errors": [
+          "test_sim.Pistons.test_cold_extended_piston_pulls_a_stuck_block_in"
+        ]
+      },
+      "witness_comparison": {
+        "first_difference": {
+          "step": 17,
+          "move": "D",
+          "baseline": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              6
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          },
+          "hypothesis": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              5
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          }
+        },
+        "baseline_won": false,
+        "hypothesis_won": true
+      }
+    },
+    "keep_larger_group_hypothesis": {
+      "existing_plans": {
+        "checked": 159,
+        "failures": [
+          [
+            "48ceea6b",
+            "does not solve"
+          ],
+          [
+            "f5a639f3",
+            "does not solve"
+          ]
+        ]
+      },
+      "piston_rules": {
+        "checked": 11,
+        "failures": [
+          "test_sim.Pistons.test_cold_piston_moves_over_externally_held_unpinned_content"
+        ],
+        "errors": []
+      },
+      "witness_comparison": {
+        "first_difference": {
+          "step": 17,
+          "move": "D",
+          "baseline": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              6
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          },
+          "hypothesis": {
+            "demon": [
+              14,
+              5
+            ],
+            "piston": [
+              15,
+              5
+            ],
+            "piston_state": [
+              false,
+              11
+            ]
+          }
+        },
+        "baseline_won": false,
+        "hypothesis_won": true
+      }
+    }
+  }
+}

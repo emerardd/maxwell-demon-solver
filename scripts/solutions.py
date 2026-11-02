@@ -5,10 +5,14 @@ Usage:
   solutions.py verify LEVEL [PLAN]    mark LEVEL's best plan (or PLAN) as passed in the game
   solutions.py play LEVEL [--dry]     press the keys of LEVEL's best plan in the running game
                                       (mdemon/play.py); --dry only prints them
-  solutions.py tour WORLD [--dry] [--budget S]
+  solutions.py tour WORLD [--dry] [--budget S] [--replan]
                                       play the numbered and lettered levels of WORLD one after
                                       the other from the start of its map, walking between them;
                                       S: seconds per search for the way to a block (default 20)
+                                      --replan ignores the saved route
+  solutions.py diagnose WORLD LEVEL [--budget S]
+                                      compare entry restrictions from the world's map start;
+                                      prints routes and search outcomes without sending keys
   solutions.py tas LEVEL [FILE]       write a script for WYXkk/Maxwell-s-TAS-demon (default
                                       solutions/tas/<name>_<id>.txt)
   solutions.py import LEVEL FILE      add the plan of a walkthrough written by show_solution.py
@@ -18,6 +22,7 @@ comes from MXW_GAME_DIR, else the default Steam location.
 import json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from mdemon import catalog, mxw, play, solver, store
+from mdemon.world import Unenterable
 
 GAME = os.environ.get('MXW_GAME_DIR',
                       r"D:\Program Files (x86)\Steam\steamapps\common\Maxwell's puzzling demon")
@@ -156,6 +161,29 @@ def subtree(node):
     return ids
 
 
+def cmd_diagnose(args):
+    levels, structure, labels = game()
+    node = catalog.find(structure['root'], catalog.WORLDS[args[0]])
+    lid = resolve(args[1], levels, labels)
+    budget = float(args[args.index('--budget') + 1]) if '--budget' in args else 5
+    solved = frozenset(subtree(node))
+    for unique, only in ((True, True), (False, True), (True, False), (False, False)):
+        sv = solver.Solver(levels, time_budget=budget, h_weight=3)
+        sv.world.unambiguous = unique
+        h = sv.world.start(node['id'], solved)
+        started = time.monotonic()
+        result = play.search_route(sv, h, lid, only_target=only)
+        print(f'unique_entry={unique} target_only={only}: {result.status}, '
+              f'{result.states} states, {time.monotonic() - started:.3f}s', flush=True)
+        if result.plan is not None:
+            _, end = play.replay(sv.world, h, result.plan, None)
+            if len(end.path) != 2 or end.path[-1].lid != lid:
+                raise ValueError('navigation plan did not enter the target')
+            print('  ' + solver.flatten(result.plan) + ' (simulation replay passed)')
+        elif result.detail:
+            print('  ' + result.detail)
+
+
 def cmd_tour(args):
     levels, structure, labels = game()
     world = args[0]
@@ -173,21 +201,33 @@ def cmd_tour(args):
     # The route is planned once per set of plans and kept in solutions/tours/<world>.json.
     # The save is taken to have every level of the world solved, so the map looks as in the game.
     cache = os.path.join(store.ROOT, 'solutions', 'tours', f'{world}.json')
+    budget = float(args[args.index('--budget') + 1]) if '--budget' in args else 20
+    solved = frozenset(subtree(node))
     segments = skipped = None
-    if os.path.exists(cache):
+    if os.path.exists(cache) and '--replan' not in args:
         with open(cache, encoding='utf-8') as f:
             kept = json.load(f)
-        if kept['plans'] == plans:
+        # A saved route of any budget is fine unless a budget was asked for explicitly.
+        if (kept.get('version') == play.TOUR_VERSION and kept['plans'] == plans
+                and ('--budget' not in args or kept.get('budget') == budget)):
             segments = [(lid, [tuple(a) for a in acts]) for lid, acts in kept['segments']]
             skipped = [tuple(s) for s in kept['skipped']]
-            print(f'用缓存的路线 {cache}')
+            try:
+                play.check_tour(levels, node['id'], solved, segments)
+            except (ValueError, Unenterable) as e:
+                print(f'缓存路线回放失败，重新规划：{e}')
+                segments = skipped = None
+            else:
+                print(f'用缓存的路线 {cache}（模拟回放通过）')
     if segments is None:
-        segments, skipped = play.tour(levels, node['id'], todo, plans, frozenset(subtree(node)),
-                                      budget=float(args[args.index('--budget') + 1]) if '--budget' in args else 20,
+        segments, skipped = play.tour(levels, node['id'], todo, plans, solved,
+                                      budget=budget,
                                       log=lambda line: print('  规划 ' + line, flush=True))
+        play.check_tour(levels, node['id'], solved, segments)
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         with open(cache, 'w', encoding='utf-8') as f:
-            json.dump({'plans': plans, 'segments': segments, 'skipped': skipped}, f,
+            json.dump({'version': play.TOUR_VERSION, 'budget': budget,
+                       'plans': plans, 'segments': segments, 'skipped': skipped}, f,
                       ensure_ascii=False, indent=1)
     for lid, why in skipped:
         print(f'跳过 {labels.get(lid, lid)} {lid}：{why}')
@@ -234,6 +274,6 @@ def cmd_import(args):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[1] not in ('list', 'verify', 'play', 'tour', 'tas', 'import'):
+    if len(sys.argv) < 2 or sys.argv[1] not in ('list', 'verify', 'play', 'tour', 'tas', 'import', 'diagnose'):
         sys.exit(__doc__)
     globals()['cmd_' + sys.argv[1]](sys.argv[2:])

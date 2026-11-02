@@ -1,0 +1,14 @@
+{
+  "level": "f5a639f3",
+  "plan": "RRRUDRRRRURRRUURLLUURRRR",
+  "info": {
+    "ctx": {},
+    "found": "2026-10-28",
+    "moves": 24,
+    "sources": [
+      "run_tutorials"
+    ]
+  },
+  "game_verified": false,
+  "reason": "Old active-contraction model incorrectly treated externally held content as a pinned block; no longer replays after rule correction."
+}
