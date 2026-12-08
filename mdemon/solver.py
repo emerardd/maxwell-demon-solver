@@ -39,7 +39,7 @@ class Solver:
         return self.world.model(lid, solved, t_out)
 
     def solve(self, lid, solved=frozenset(), t_out=sim.NEUTRAL, scope=None,
-              start=None, goal=None, heuristic=None):
+              start=None, goal=None, heuristic=None, *, deadline=float('inf')):
         """Return (plan, solved set afterwards) or None if the level cannot be solved.
         The world state the plan ends in is left in self.last_end.
 
@@ -47,10 +47,11 @@ class Solver:
         once lid is solved; for levels only ever met inside another one.
         Sub-goals: start (a world.HState to begin from instead of the level's start), goal
         (HState -> bool, replaces "lid is solved") and heuristic (HState -> number, replaces
-        the built-in one; INF prunes).
+        the built-in one; INF prunes). An optional absolute monotonic deadline caps this call.
         Iterative deepening on the path of entered levels: nested and self-referring levels
         make the state space grow quickly with depth, and most solutions stay shallow."""
-        deadline = time.monotonic() + self.time_budget if self.time_budget else float('inf')
+        if self.time_budget:
+            deadline = min(deadline, time.monotonic() + self.time_budget)
         depths = sorted({d for d in (2, 3, 4) if d < self.max_depth} | {self.max_depth})
         self.target = lid
         hooks = (start, goal, heuristic)
@@ -204,21 +205,24 @@ class Solver:
         depth = len(h.path)
         for c in region:
             here = h._replace(top=s._replace(demon=c))
-            walk = self._walk(region, c)
-            lead = [walk] if walk else []
+            walk = None  # reconstruct only when this cell actually yields a successor
             for d, (dx, dy) in enumerate(sim.DIRS):
                 if (c[0] + dx, c[1] + dy) in region:
                     continue
                 nxt = w.step(here, d)
                 if nxt is not None and not (nxt.path and nxt.top.demon_temp == sim.HOT):
                     same_level = len(nxt.path) == depth and nxt.solved == h.solved
+                    if walk is None:
+                        walk = self._walk(region, c)
                     yield [walk + sim.DIR_NAMES[d]], nxt, same_level
                 try:
                     nxt, steps = w.enter(here, d), [('enter', sim.DIR_NAMES[d])]
                 except world.Unenterable:
                     nxt, steps = w.bounce(here, d), [('enter', sim.DIR_NAMES[d]), ('quit',)]
                 if nxt is not None:
-                    yield lead + steps, nxt, False
+                    if walk is None:
+                        walk = self._walk(region, c)
+                    yield ([walk] if walk else []) + steps, nxt, False
         nxt = w.quit(h)
         if nxt is not None:
             yield [('quit',)], nxt, False
@@ -236,18 +240,21 @@ def solve_any(levels, lid, budget, **ctx):
     """Find any plan: the guided search first (fast on heat puzzles, not shortest), then
     shortest-plan A* (better inside nested levels, where the guidance is blind).
     Returns (solver used, plan, solved set) or None; raises TimeoutError if both run out."""
-    timed_out = False
+    started = time.monotonic()
     for kw, share in ((dict(heuristic='informed', h_weight=3), 0.5), (dict(), 1.0)):
+        # Both attempts share one start, including solver setup. A zero budget keeps
+        # the Solver convention of an unlimited search.
+        deadline = started + budget * share if budget else float('inf')
+        if time.monotonic() >= deadline:
+            continue
         sv = Solver(levels, time_budget=budget * share, **kw)
         try:
-            r = sv.solve(lid, **ctx)
+            r = sv.solve(lid, deadline=deadline, **ctx)
         except TimeoutError:
-            timed_out = True
             continue
         if r is not None:
             return sv, r[0], r[1]
-        if not timed_out:
-            return None  # searched to the end: no plan
+        return None  # this attempt searched to the end: no plan
     raise TimeoutError(f'no plan for {lid} within {budget:g}s')
 
 

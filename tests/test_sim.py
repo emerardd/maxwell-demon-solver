@@ -944,6 +944,61 @@ class Navigation(unittest.TestCase):
                 self.assertEqual(sv.world.enter_only, 'a')
 
 
+class SolverBudget(unittest.TestCase):
+    def run_attempts(self, elapsed, fallback):
+        from unittest.mock import patch
+        clock, attempts = [100.0], []
+
+        def search(sv, lid, solved, t_out, deadline, root, hooks):
+            attempts.append((sv.heuristic, deadline))
+            if len(attempts) == 1:
+                clock[0] += elapsed
+                raise TimeoutError
+            return fallback
+
+        with patch.object(solver.time, 'monotonic', side_effect=lambda: clock[0]), \
+             patch.object(solver.Solver, '_search', search):
+            try:
+                result = solver.solve_any({}, 'test', 10)
+            except TimeoutError:
+                result = 'timeout'
+        return attempts, result
+
+    def test_fallback_uses_original_deadline(self):
+        plan = ['R'], frozenset({'test'})
+        attempts, result = self.run_attempts(7, plan)
+        self.assertEqual(attempts, [('informed', 105), ('admissible', 110)])
+        self.assertEqual(result[1:], plan)
+
+    def test_no_fallback_after_deadline(self):
+        attempts, result = self.run_attempts(11, None)
+        self.assertEqual(attempts, [('informed', 105)])
+        self.assertEqual(result, 'timeout')
+
+    def test_exhausted_fallback_is_not_a_timeout(self):
+        attempts, result = self.run_attempts(5, None)
+        self.assertEqual(len(attempts), 2)
+        self.assertIsNone(result)
+
+
+class MacroWalking(unittest.TestCase):
+    def test_closed_corridor_reconstructs_no_paths(self):
+        from unittest.mock import patch
+        rows = ['#' * 98, '#@' + '.' * 95 + '#', '#' * 98]
+        sv = solver.Solver({'test': build(rows)})
+        with patch.object(sv, '_walk', wraps=sv._walk) as walk:
+            self.assertEqual(list(sv._successors(sv.world.start('test'))), [])
+        self.assertEqual(walk.call_count, 0)
+
+    def test_push_and_entry_walks_keep_their_paths_and_order(self):
+        rows = ['#########', '#..o....#', '#..@.A..#', '#########']
+        sv = solver.Solver({'test': build(rows, links={'A': 'child'}),
+                            'child': build(['#####', '#@o*#', '#####'], lid='child')})
+        steps = [steps for steps, _, _ in sv._successors(sv.world.start('test'))]
+        self.assertEqual(steps, [['R', ('enter', 'R')], ['LUR'], ['RUL'],
+                                 ['RUR', ('enter', 'D')], ['RURRD', ('enter', 'L')]])
+
+
 class SubGoals(unittest.TestCase):
     def test_goal_heuristic_and_start_hooks(self):
         levels = {'P': build(['#######',
