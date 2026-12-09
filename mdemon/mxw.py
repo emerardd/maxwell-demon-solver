@@ -1,7 +1,7 @@
 """Parser for Maxwell's puzzling demon level files (world/*.mxw).
 
 Reverse-engineered from the shipped data; all 1153 files parse with no leftover bytes (the
-length of tag 05 comes from MatttNguyen/mpd-leditor, a level editor for the game).
+length of tag 05 was first cross-checked against MatttNguyen/mpd-leditor).
 Fields marked (?) are hypotheses that still need checking against the game.
 
 File layout
@@ -18,7 +18,7 @@ Object (tag byte first)
     02 attr sides           block
     03 flag cstr id A B     level block; A/B = block objects for unsolved/solved state
     04 st body prio [slot]  piston; slot object (the block inside) only when st bit0 == 0
-    05 attr sides x y       5 bytes; seen only as a piston slot outside w4 (meaning unknown)
+    05 attr sides cap16     block with explicit little-endian heat capacity
 
 attr bits (?)   bit0 fixed pin, bit1 stores heat (0 = transparent), bit2 hot, bit3 cold,
                 bit2+bit3 = 4th ("retentive") temperature
@@ -37,6 +37,7 @@ SIDES = ('left', 'down', 'right', 'up')
 class Block:
     attr: int
     sides: int
+    heat_capacity: int = 1
 
     @property
     def fixed(self): return bool(self.attr & 1)
@@ -72,13 +73,6 @@ class Piston:
     def extended(self): return bool(self.state & 1)
     @property
     def direction(self): return (self.state >> 1) & 3  # 0 up, 1 right, 2 down, 3 left
-
-
-@dataclass
-class Head:
-    attr: int
-    sides: int
-    extra: tuple  # two bytes, meaning unknown
 
 
 @dataclass
@@ -134,8 +128,9 @@ def parse(buf, level_id=''):
             prio = u8()
             slot = obj() if not st & 1 else None
             return Piston(st, body, prio, slot)
-        if tag == 5:  # 5 bytes long, as in MatttNguyen/mpd-leditor's level_dat.gd
-            return Head(u8(), u8(), (u8(), u8()))
+        if tag == 5:
+            attr, sides = u8(), u8()
+            return Block(attr, sides, heat_capacity=u8() + 256 * u8())
         raise FormatError(f'unknown tag {tag:#x} at offset {p - 1}')
 
     w, h = u8(), u8()
