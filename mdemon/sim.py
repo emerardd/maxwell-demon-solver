@@ -58,7 +58,8 @@ class State(NamedTuple):
 class Model:
     """Static description of one level for a given set of solved levels and outside temperature.
 
-    weight='cell' counts a multi-cell body once per cell, 'body' counts it once.
+    weight='cell' adds the capacities of a multi-cell body. 'body' counts a body
+    with only ordinary blocks once.
     """
 
     def __init__(self, level, solved=frozenset(), t_out=NEUTRAL, weight='cell'):
@@ -143,14 +144,19 @@ class Model:
             opaque = tuple(not b.transparent for b in bs)
             on_border = any(x in (0, self.w - 1) or y in (0, self.h - 1) for x, y in cells)
             lid = level_of.get(key, '')
-            heat = sum(TEMP_CODE[b.temperature] for b in bs if not b.transparent)
+            capacities = [b.heat_capacity if stores_heat else 0
+                          for b, stores_heat in zip(bs, opaque)]
+            heat = sum(TEMP_CODE[b.temperature] * cap for b, cap in zip(bs, capacities))
+            body_weight = sum(capacities)
+            if weight != 'cell' and all(b.heat_capacity == 1 for b in bs):
+                body_weight = int(any(opaque))
             self.bodies.append(Body(
                 cells=tuple((x - ox, y - oy) for x, y in cells),
                 faces=tuple(tuple(b.side(i) for i in range(4)) for b in bs),
                 fixed=fixed,
                 outside=fixed and on_border and not lid and not pis,
                 transparent=not any(opaque),
-                weight=sum(opaque) if weight == 'cell' else int(any(opaque)),
+                weight=body_weight,
                 level_id=lid,
                 opaque=opaque,
                 real=key in real_cells,
@@ -202,12 +208,12 @@ class Model:
                 and (not b.fixed or self.inside((ox + cx + DIRS[i][0], oy + cy + DIRS[i][1])))))
         self.weights = [b.weight for b in self.bodies]
         self.outside = [b.outside for b in self.bodies]
-        # Classes of interchangeable movable bodies (same shape, faces, opacity): swapping two
-        # of them gives the same position in the game. Used for symmetry reduction.
+        # Symmetry reduction can swap movable bodies with the same shape, faces,
+        # opacity and heat capacity.
         kinds = {}
         for bi, b in enumerate(self.bodies if not self.pistons else ()):  # State.pist names bodies
             if not b.fixed and not b.level_id:
-                kinds.setdefault((b.cells, b.faces, b.opaque), []).append(bi)
+                kinds.setdefault((b.cells, b.faces, b.opaque, b.weight), []).append(bi)
         self.sym_classes = [tuple(c) for c in kinds.values() if len(c) > 1]
 
     def symmetric_key(self, s):

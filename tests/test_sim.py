@@ -671,6 +671,26 @@ class Pistons(unittest.TestCase):  # w4/piston-*, rules checked in the game
         ext, c = s.pist[m.pindex[m.occupancy(s)[cell][0]]]
         return ext, c >= 0
 
+    def test_custom_capacity_block_in_piston_outweighs_cold_block(self):
+        level = mxw.parse(bytes.fromhex(
+            '04 02'                       # width and height
+            ' 01 00 00 00'                # demon and empty cells
+            ' 00 04 02 02 02 55 00'       # contracted right-facing piston
+            ' 05 06 55 ff 01'             # hot content with capacity 511
+            ' 02 0a 55 00'                # ordinary cold block and empty cell
+            ' 00 00'                      # no goals or tutorial text
+        ))
+        slot = level.grid[1][1].slot
+        self.assertEqual(slot, mxw.Block(6, 0x55, heat_capacity=511))
+        for weight in ('cell', 'body'):
+            with self.subTest(weight=weight):
+                model = sim.Model(level, weight=weight)
+                state = model.initial()
+                (_, content), = state.pist
+                self.assertEqual(model.weights[content], 511)
+                self.assertEqual(temp_at(model, state, (2, 1)), COLD)
+                self.assertEqual(temp_at(model, model.heat(state), (2, 1)), HOT)
+
     def test_hot_contracted_piston_pushes_its_block_out(self):  # piston-active-1
         m = piston(['#######',
                     '#.....#',
@@ -1034,6 +1054,13 @@ class Symmetry(unittest.TestCase):
                              '#@o.O.#',
                              '#######']))
         self.assertEqual(m.sym_classes, [])
+
+    def test_different_heat_capacities_are_not_swapped(self):
+        level = build(['#######',
+                       '#@o.o.#',
+                       '#######'])
+        level.grid[1][4].heat_capacity = 3
+        self.assertEqual(sim.Model(level).sym_classes, [])
 
 
 class Pruning(unittest.TestCase):
